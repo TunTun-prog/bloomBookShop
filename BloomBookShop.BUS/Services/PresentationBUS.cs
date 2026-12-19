@@ -40,7 +40,7 @@ public sealed class PresentationBUS
         var promotions=await All(offset=>new PromotionBUS().GetAll(100,offset,ct));
         var offers=new List<PromotionDefinition>();foreach(var p in promotions)offers.Add(await new PromotionBUS().GetById(p.PromotionID,ct));
         var addresses=new List<Address>();foreach(var customer in customers)addresses.AddRange(await new AddressDAO().FindByUser(customer.UserID,ct:ct));
-        return new{actor,books,categories,suppliers,customers,staff,orders,receipts,offers,addresses,
+        return new{actor,books,categories,suppliers,customers,staff,orders,receipts,offers,addresses,bookPricing=PromotionBUS.GetBookPricing(books,offers,DateTime.Now),
             categoryLinks=await data.Categories(ct),orderItems=await data.OrderItems(ct),receiptItems=await data.ReceiptItems(ct),ledger=await data.Ledger(ct),
             payments=await new PaymentBUS().GetAll(ct),shipping=await All(offset=>new ShippingMethodBUS().GetAll(100,offset,ct))};
     }

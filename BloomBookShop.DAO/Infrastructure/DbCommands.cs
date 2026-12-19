@@ -22,6 +22,7 @@ public static class DbCommands
         }
         catch (MySqlException ex) { throw new DAOException("Không thể đọc dữ liệu MySQL.", ex); }
     }
+
     // Thực hiện lệnh ghi và trả mã mới hoặc số dòng bị ảnh hưởng.
     public static async Task<int> Write(string sql, MySqlParameter[] parameters, MySqlConnection? conn, MySqlTransaction? tx, bool identity, CancellationToken ct)
     {
@@ -37,6 +38,7 @@ public static class DbCommands
         }
         catch (MySqlException ex) { throw new DAOException("Không thể ghi dữ liệu MySQL.", ex); }
     }
+
     // Tạo tham số truy vấn, chuyển giá trị rỗng thành NULL.
     public static MySqlParameter P(string name, object? value) => new(name, value ?? DBNull.Value);
 }

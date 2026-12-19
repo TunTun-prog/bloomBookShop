@@ -12,11 +12,14 @@ public sealed partial class OrderDAO
     {
         return Query("SELECT `OrderID`, `UserID`, `AddressID`, `ReceiverName`, `ReceiverPhone`, `ShippingAddress`, `PaymentID`, `ShippingMethodID`, `PaymentStatus`, `EmployeeID`, `ShippingFee`, `CreateAt`, `Status`, `AppliedPromotionID`, `SubTotal`, `DiscountAmount`, `FinalAmount` FROM `Order` ORDER BY `OrderID` LIMIT @Limit OFFSET @Offset", [DbCommands.P("@Limit", limit), DbCommands.P("@Offset", offset)], conn, tx, ct);
     }
+
+
     // Tìm đơn hàng theo mã.
     public async Task<Entity?> FindById(int id, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
         return (await Query("SELECT `OrderID`, `UserID`, `AddressID`, `ReceiverName`, `ReceiverPhone`, `ShippingAddress`, `PaymentID`, `ShippingMethodID`, `PaymentStatus`, `EmployeeID`, `ShippingFee`, `CreateAt`, `Status`, `AppliedPromotionID`, `SubTotal`, `DiscountAmount`, `FinalAmount` FROM `Order` WHERE `OrderID`=@Id", [DbCommands.P("@Id", id)], conn, tx, ct)).SingleOrDefault();
     }
+    
     // Tìm và khóa đơn hàng theo mã để cập nhật trong giao dịch.
     public async Task<Entity?> FindByIdForUpdate(int id, MySqlConnection conn, MySqlTransaction tx, CancellationToken ct = default)
     {

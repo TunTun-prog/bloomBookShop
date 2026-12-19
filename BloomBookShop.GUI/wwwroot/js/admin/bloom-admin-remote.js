@@ -63,7 +63,8 @@ window.BloomAdminModules.push(C => {
   const reports=new Map();let reportPending='';
   C.pages['thong-ke']=()=>{
     const s=C.state(),group=s.reportGroup||0,scope=C.reportScope(s.filters),financial=group>=4;
-    const period=financial?(s.filters.period||'month'):(scope.mode==='Ngày'||scope.mode==='Tháng'?'day':'month');
+    const periods=C.reportPeriods(scope),comparison=periods.length>0;
+    const period=comparison?(scope.mode==='Tháng'?'month':'quarter'):financial?(s.filters.period||'month'):(scope.mode==='Ngày'?'day':'month');
     const key=JSON.stringify([group,scope.from,scope.to,period]),names=['Doanh thu – Đơn – Lợi nhuận','Nhân viên','Khách hàng','Sản phẩm','Tổng chi','Thu – Chi'];
     const head=C.heading('Thống kê kinh doanh','Theo dõi doanh số, chi nhập hàng và cân đối thu – chi.')+`<div class="report-tabs enterprise-tabs" role="tablist">${names.map((name,i)=>`<button data-aa="report-group" data-group="${i}" role="tab" aria-selected="${group===i}" class="${group===i?'active':''}">${name}</button>`).join('')}</div><section class="table-panel report-filter-panel">${C.filterBar(C.reportTimeFields())}</section>`;
     if(!reports.has(key)){
@@ -72,26 +73,56 @@ window.BloomAdminModules.push(C => {
       return head+'<div class="skeleton" role="status">Đang tải báo cáo…</div>';
     }
     const data=reports.get(key);if(data.error)return head+`<div class="empty"><p>${E(data.error)}</p>${C.button('report-retry','Thử lại')}</div>`;
-    const allRows=data.rows,rows=group===3?allRows.slice(0,10):allRows;
-    const headers=group===4?['Thời gian','Số phiếu nhập','Tổng chi']:group===5?['Thời gian','Số đơn','Số phiếu nhập','Tổng thu','Tổng chi','Chênh lệch']:group===0?['Thời gian','Số đơn','Doanh thu','Giá vốn','Lợi nhuận']:group===3?['Mã sách','Tên sách','Số lượng bán','Doanh thu']:['Mã','Họ tên','Số đơn','Doanh thu'];
-    const values=rows.map(r=>group===4?[r.name,r.receiptCount,r.expense]:group===5?[r.name,r.orderCount,r.receiptCount,r.income,r.expense,r.balance]:group===0?[r.name,r.orderCount,r.revenue,r.revenue-r.profit,r.profit]:[r.code,r.name,group===3?r.quantity:r.orderCount,r.revenue]);
+    const matrix=comparison&&group>=1&&group<=3;
+    if(matrix&&data.rows.length&&!Array.isArray(data.periodRows))return head+`<div class="empty"><p>Chưa tải được dữ liệu phân bổ theo kỳ.</p>${C.button('report-retry','Thử lại')}</div>`;
+    const periodRows=new Map((data.periodRows||[]).map(r=>[JSON.stringify([r.code,r.periodCode]),r]));
+    const periodValue=(row,p,metric)=>periodRows.get(JSON.stringify([row.code,p.code]))?.[metric]||0;
+    const allRows=data.rows,sourceRows=group===3?allRows.slice(0,10):allRows;
+    const rows=comparison&&!matrix?periods.map(p=>({...{orderCount:0,quantity:0,revenue:0,profit:0,receiptCount:0,income:0,expense:0,balance:0},...allRows.find(r=>r.code===p.code),code:p.code,name:p.name})):sourceRows;
+    const headers=matrix?['Mã',group===3?'Tên sách':'Họ tên',...periods.map(p=>p.name),group===3?'Tổng số lượng bán':'Tổng số đơn','Tổng doanh thu']:group===4?['Thời gian','Số phiếu nhập','Tổng chi']:group===5?['Thời gian','Số đơn','Số phiếu nhập','Tổng thu','Tổng chi','Chênh lệch']:group===0?['Thời gian','Số đơn','Doanh thu','Giá vốn','Lợi nhuận']:group===3?['Mã sách','Tên sách','Số lượng bán','Doanh thu']:['Mã','Họ tên','Số đơn','Doanh thu'];
+    const values=rows.map(r=>matrix?[r.code,r.name,...periods.map(p=>periodValue(r,p,'revenue')),group===3?r.quantity:r.orderCount,r.revenue]:group===4?[r.name,r.receiptCount,r.expense]:group===5?[r.name,r.orderCount,r.receiptCount,r.income,r.expense,r.balance]:group===0?[r.name,r.orderCount,r.revenue,r.revenue-r.profit,r.profit]:[r.code,r.name,group===3?r.quantity:r.orderCount,r.revenue]);
     const bars=(id,title,rows,value='revenue',count=false,donut=false)=>C.chartCard(id,title,{type:donut?'doughnut':'bar',horizontal:!donut,labels:rows.map(r=>r.name),datasets:[{label:count?'Số lượng':title,data:rows.map(r=>r[value]),metric:count?'count':'money'}]});
     let charts;
-    if(financial)charts=C.chartCard('report-cashflow',group===4?'Chi nhập hàng theo kỳ':'Tổng thu và chi nhập hàng theo kỳ',{labels:rows.map(r=>r.name),datasets:[...(group===5?[{label:'Tổng thu',data:rows.map(r=>r.income),metric:'money'}]:[]),{label:'Tổng chi',data:rows.map(r=>r.expense),metric:'money'},...(group===5?[{label:'Chênh lệch thu – chi',data:rows.map(r=>r.balance),metric:'money',type:'line'}]:[])]},'chart-full');
-    else charts=group===0?C.chartCard('report-finance','Doanh thu, số đơn và lợi nhuận theo kỳ',{countAxis:true,labels:rows.map(r=>r.name),datasets:[{label:'Doanh thu',data:rows.map(r=>r.revenue),metric:'money'},{label:'Lợi nhuận',data:rows.map(r=>r.profit),metric:'money',type:'line'},{label:'Số đơn',data:rows.map(r=>r.orderCount),metric:'count',yAxisID:'count',type:'line'}]},'chart-full'):bars('report-sales',group===1?'So sánh doanh số':group===2?'Top khách hàng chi tiêu':'Top 10 sách theo doanh thu',allRows.slice(0,group===3?10:8))+bars('report-top',group===1?'Top nhân viên bán hàng':group===2?'Tần suất mua':'Top 10 sách bán chạy',[...allRows].sort((a,b)=>(group===3?b.quantity:b.orderCount)-(group===3?a.quantity:a.orderCount)).slice(0,group===3?10:8),group===3?'quantity':'orderCount',true);
+    if(financial)charts=C.chartCard('report-cashflow',group===4?'Chi nhập hàng theo kỳ':'Tổng thu và chi nhập hàng theo kỳ',{type:'bar',grouped:comparison,labels:rows.map(r=>r.name),datasets:[...(group===5?[{label:'Tổng thu',data:rows.map(r=>r.income),metric:'money'}]:[]),{label:'Tổng chi',data:rows.map(r=>r.expense),metric:'money'},...(group===5?[{label:'Chênh lệch thu – chi',data:rows.map(r=>r.balance),metric:'money',type:comparison?'bar':'line'}]:[])]},'chart-full');
+    else if(group===0)charts=C.chartCard('report-finance','Doanh thu, số đơn và lợi nhuận theo kỳ',{type:'bar',grouped:comparison,countAxis:true,labels:rows.map(r=>r.name),datasets:[{label:'Doanh thu',data:rows.map(r=>r.revenue),metric:'money'},{label:'Lợi nhuận',data:rows.map(r=>r.profit),metric:'money',type:comparison?'bar':'line'},{label:'Số đơn',data:rows.map(r=>r.orderCount),metric:'count',yAxisID:'count',type:comparison?'bar':'line'}]},'chart-full');
+    else {
+      const revenueTitle=group===1?'So sánh doanh số':group===2?'Top khách hàng chi tiêu':'Top 10 sách theo doanh thu';
+      const countTitle=group===1?'Top nhân viên bán hàng':group===2?'Tần suất mua':'Top 10 sách bán chạy',metric=group===3?'quantity':'orderCount';
+      const leaders=allRows.slice(0,group===3?10:8),top=[...allRows].sort((a,b)=>b[metric]-a[metric]).slice(0,group===3?10:8);
+      const grouped=(id,title,entities,value)=>C.chartCard(id,title,{type:'bar',grouped:true,labels:periods.map(p=>p.name),datasets:entities.length?entities.map(r=>({label:r.name,data:periods.map(p=>periodValue(r,p,value)),metric:value==='revenue'?'money':'count',unit:group===3?'cuốn':'đơn'})):[{label:'Chưa có dữ liệu',data:periods.map(()=>0),metric:value==='revenue'?'money':'count'}]},'chart-full');
+      charts=matrix?grouped('report-sales',revenueTitle,leaders,'revenue')+grouped('report-top',countTitle,top,metric):bars('report-sales',revenueTitle,leaders)+bars('report-top',countTitle,top,metric,true);
+    }
     if(group===1)charts+=bars('report-share','Tỷ lệ đóng góp',rows,'revenue',false,true);
     if(group===3){const categories=new Map();allRows.forEach(r=>{const name=D.books.find(b=>b.id===r.code)?.category||'Chưa phân loại';categories.set(name,(categories.get(name)||0)+r.revenue);});charts+=bars('report-share','Tỷ trọng doanh thu theo danh mục',[...categories].map(([name,revenue])=>({name,revenue})),'revenue',false,true);}
     const visible=C.slice(values),total=financial?(group===4?data.expense:data.balance):group===0?data.profit:rows.reduce((sum,r)=>sum+r.revenue,0);
-    C.setExport('Thống kê '+names[group],values.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]]))),total);
+    C.setExport('Thống kê '+names[group]+(comparison?' · '+scope.year:''),values.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]]))),total);
     const kpi=(label,value)=>`<div class="kpi"><div class="kpi-top">${label}</div><strong>${value}</strong></div>`;
     const kpis=group===4?kpi('Tổng chi nhập hàng',M(data.expense))+kpi('Phiếu nhập hoàn thành',data.receiptCount):group===5?kpi('Tổng thu',M(data.income))+kpi('Tổng chi nhập hàng',M(data.expense))+kpi('Chênh lệch thu – chi',M(data.balance)):kpi('Doanh thu toàn bộ',M(data.revenue))+kpi('Số đơn hoàn thành',data.orderCount)+kpi('Lợi nhuận',M(data.profit));
     const note=financial?'Chi nhập hàng: giá trị sau chiết khấu của phiếu hoàn thành, theo ngày hoàn thành. Thu: tổng tiền đơn hoàn thành, gồm phí vận chuyển, theo ngày lập đơn. Đây là báo cáo quản trị từ chứng từ; chưa gồm chi phí vận hành và không phản ánh ngày thực nhận/chi tiền.':group===3?'Mỗi biểu đồ lấy 10 sách đứng đầu theo chỉ số tương ứng; bảng và file xuất lấy 10 sách theo doanh thu. Tỷ trọng danh mục tính trên toàn bộ sản phẩm.':'Giá vốn theo snapshot tại thời điểm bán; doanh thu chưa gồm phí vận chuyển.';
-    const moneyCell=i=>financial?i>=(group===4?2:3):group===0?i>=2:i===3;
-    return head+`<div class="report-scope-label">Phạm vi báo cáo: <strong>${C.date(scope.from)} – ${C.date(scope.to)}</strong><span>Chỉ tính chứng từ đã hoàn thành</span></div><div class="kpi-grid report-kpis">${kpis}</div><p class="metric-note">${note}</p><div class="analytics-grid analytics-${group}">${charts}</div><section class="table-panel">${C.toolbar('Bảng kết quả · '+names[group]+(group===3?' · Top 10 theo doanh thu':''))}${table(headers,visible.map(row=>`<tr>${row.map((v,i)=>`<td>${moneyCell(i)?M(v):E(v)}</td>`).join('')}</tr>`),`<tr><td colspan="${headers.length-1}">Tổng ${financial?(group===4?'chi nhập hàng':'chênh lệch'):group===0?'lợi nhuận':'doanh thu'+(group===3?' của 10 sách':'')}</td><td>${M(total)}</td></tr>`)}${C.pagination(rows.length)}</section>`;
+    const moneyCell=i=>matrix?(i>=2&&i<2+periods.length)||i===headers.length-1:financial?i>=(group===4?2:3):group===0?i>=2:i===3;
+    const comparisonNote=comparison?` So sánh đủ ${periods.length} ${scope.mode.toLowerCase()} của năm ${scope.year}; kỳ không phát sinh hiển thị 0.`:'';
+    const footer=matrix?`<tr><td colspan="2">Tổng${group===3?' của 10 sách':''}</td>${periods.map(p=>`<td>${M(rows.reduce((sum,r)=>sum+periodValue(r,p,'revenue'),0))}</td>`).join('')}<td>${E(rows.reduce((sum,r)=>sum+(group===3?r.quantity:r.orderCount),0))}</td><td>${M(total)}</td></tr>`:`<tr><td colspan="${headers.length-1}">Tổng ${financial?(group===4?'chi nhập hàng':'chênh lệch'):group===0?'lợi nhuận':'doanh thu'+(group===3?' của 10 sách':'')}</td><td>${M(total)}</td></tr>`;
+    return head+`<div class="report-scope-label">Phạm vi báo cáo: <strong>${C.date(scope.from)} – ${C.date(scope.to)}</strong><span>Chỉ tính chứng từ đã hoàn thành</span></div><div class="kpi-grid report-kpis">${kpis}</div><p class="metric-note">${note}${matrix?' Các cột tháng/quý trong bảng là doanh thu; tổng số đơn/số lượng bán tính trên cả năm.':''}${comparisonNote}</p><div class="analytics-grid analytics-${group}${comparison?' analytics-periods':''}">${charts}</div><section class="table-panel">${C.toolbar('Bảng kết quả · '+names[group]+(group===3?' · Top 10 theo doanh thu':''))}${table(headers,visible.map(row=>`<tr>${row.map((v,i)=>`<td>${moneyCell(i)?M(v):E(v)}</td>`).join('')}</tr>`),footer)}${C.pagination(rows.length)}</section>`;
   };
   C.actions['report-retry']=()=>{reports.clear();reportPending='';C.refresh();};
-  let currentSnapshot=R.state.admin;
-  const render=C.render;C.render=(route,params)=>{if(currentSnapshot!==R.state.admin){reports.clear();reportPending='';currentSnapshot=R.state.admin;}C.role=R.state.role||'';render(route,params);};
+  let currentSnapshot=R.state.admin,priceTimer=null,pricePageActive=false;
+  // Làm mới giá theo thời điểm máy chủ báo, không ghi đè form đang chỉnh sửa.
+  const schedulePriceRefresh=(wait=R.state.admin?.bookPricing?.refreshAfterMs)=>{
+    clearTimeout(priceTimer);
+    if(!pricePageActive||C.key!=='sach'||!R.state.admin?.bookPricing)return;
+    priceTimer=setTimeout(async()=>{
+      if(!pricePageActive||C.key!=='sach'||!['Admin','SuperAdmin'].includes(R.state.role))return;
+      if(C.$('.modal')){schedulePriceRefresh(5000);return;}
+      const location=C.lastLocation;
+      try{
+        const updated=await R.refresh();
+        if(updated&&pricePageActive&&C.key==='sach'&&C.lastLocation===location&&!C.$('.modal'))C.refresh();
+        else if(pricePageActive&&C.key==='sach')schedulePriceRefresh();
+      }catch(error){failure(error);if(R.state.role)schedulePriceRefresh(60000);}
+    },Math.max(1000,Math.min(60000,Number(wait)||60000)));
+  };
+  const destroyCharts=C.destroyCharts;C.destroyCharts=()=>{clearTimeout(priceTimer);priceTimer=null;pricePageActive=false;destroyCharts();};
+  const render=C.render;C.render=(route,params)=>{if(currentSnapshot!==R.state.admin){reports.clear();reportPending='';currentSnapshot=R.state.admin;}C.role=R.state.role||'';render(route,params);pricePageActive=C.key==='sach';schedulePriceRefresh();};
   // Nhập Excel thực: xem trước và kiểm tra trước khi gửi từng chứng từ nguyên tử tới BUS.
   let importRows=[], importKey='';
   const importColumns=()=>C.key==='sach'?['Tên sách','Tác giả','Danh mục','Nhà xuất bản','ISBN','Năm xuất bản','Giá bìa','Giá bán','Số trang','Phân loại bìa','Tồn tối thiểu','Mô tả','Ảnh sách']:C.key==='phieu-nhap'?['Nhóm phiếu','Nhà cung cấp','Nhân viên','Mã sách','Số lượng','Giá nhập','Chiết khấu (%)']:C.key==='danh-muc'?['Tên danh mục']:['Tên nhà cung cấp','Số điện thoại','Địa chỉ'];

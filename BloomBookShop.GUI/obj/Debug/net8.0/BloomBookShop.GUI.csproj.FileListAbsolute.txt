@@ -45,3 +45,4 @@ D:\BloomBookShop\BloomBookShop.GUI\obj\Debug\net8.0\refint\BloomBookShop.GUI.dll
 D:\BloomBookShop\BloomBookShop.GUI\obj\Debug\net8.0\BloomBookShop.GUI.pdb
 D:\BloomBookShop\BloomBookShop.GUI\obj\Debug\net8.0\BloomBookShop.GUI.genruntimeconfig.cache
 D:\BloomBookShop\BloomBookShop.GUI\obj\Debug\net8.0\ref\BloomBookShop.GUI.dll
+D:\BloomBookShop\BloomBookShop.GUI\obj\Debug\net8.0\BloomBookShop.GUI.sourcelink.json

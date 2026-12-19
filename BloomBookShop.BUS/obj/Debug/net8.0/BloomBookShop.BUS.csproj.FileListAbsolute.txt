@@ -19,3 +19,4 @@ D:\BloomBookShop\BloomBookShop.BUS\obj\Debug\net8.0\refint\BloomBookShop.BUS.dll
 D:\BloomBookShop\BloomBookShop.BUS\obj\Debug\net8.0\BloomBookShop.BUS.xml
 D:\BloomBookShop\BloomBookShop.BUS\obj\Debug\net8.0\BloomBookShop.BUS.pdb
 D:\BloomBookShop\BloomBookShop.BUS\obj\Debug\net8.0\ref\BloomBookShop.BUS.dll
+D:\BloomBookShop\BloomBookShop.BUS\obj\Debug\net8.0\BloomBookShop.BUS.sourcelink.json

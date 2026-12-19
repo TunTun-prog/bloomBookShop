@@ -30,7 +30,8 @@ window.BloomRemote = (() => {
   }
   function mapBook(x, source=state.public) {
     const categories=(source?.categoryLinks||[]).filter(l=>l.bookID===x.bookID).map(l=>(source.categories||[]).find(c=>c.categoryID===l.categoryID)).filter(Boolean);
-    return {id:id(x.bookID),name:x.bookName,author:x.authorName||'Đang cập nhật',category:categories[0]?.categoryName||'Chưa phân loại',categoryNames:categories.map(c=>c.categoryName),categoryIds:categories.map(c=>c.categoryID),publisher:x.publisherName,price:x.salePrice,original:x.quotedPrice,year:x.publicationYear,pages:x.pageCount,isbn:x.isbn||'',binding:x.coverType==='HardCover'?'Bìa cứng':'Bìa mềm',stock:x.stockQuantity,minStock:x.minStock??0,avgCost:x.averageCost??0,image:x.imageURL,description:x.description||'',visible:x.status!=='hide',language:'',source:'https://nhanam.vn',sold:source?.sales?.[x.bookID]||0,rating:null,raw:x};
+    const pricing=source?.bookPricing?.books.find(p=>p.bookID===x.bookID)||null;
+    return {id:id(x.bookID),name:x.bookName,author:x.authorName||'Đang cập nhật',category:categories[0]?.categoryName||'Chưa phân loại',categoryNames:categories.map(c=>c.categoryName),categoryIds:categories.map(c=>c.categoryID),publisher:x.publisherName,price:x.salePrice,effectivePrice:pricing?.effectivePrice??x.salePrice,pricing,original:x.quotedPrice,year:x.publicationYear,pages:x.pageCount,isbn:x.isbn||'',binding:x.coverType==='HardCover'?'Bìa cứng':'Bìa mềm',stock:x.stockQuantity,minStock:x.minStock??0,avgCost:x.averageCost??0,image:x.imageURL,description:x.description||'',visible:x.status!=='hide',language:'',source:'https://nhanam.vn',sold:source?.sales?.[x.bookID]||0,rating:null,raw:x};
   }
   function mapOffer(x) {
     const p=x.promotion, type={bill:'Hóa đơn',voucher:'Voucher',product:'Sản phẩm'}[p.promotionType];

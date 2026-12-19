@@ -11,3 +11,4 @@ D:\BloomBookShop\BloomBookShop.DTO\obj\Debug\net8.0\refint\BloomBookShop.DTO.dll
 D:\BloomBookShop\BloomBookShop.DTO\obj\Debug\net8.0\BloomBookShop.DTO.xml
 D:\BloomBookShop\BloomBookShop.DTO\obj\Debug\net8.0\BloomBookShop.DTO.pdb
 D:\BloomBookShop\BloomBookShop.DTO\obj\Debug\net8.0\ref\BloomBookShop.DTO.dll
+D:\BloomBookShop\BloomBookShop.DTO\obj\Debug\net8.0\BloomBookShop.DTO.sourcelink.json

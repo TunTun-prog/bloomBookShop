@@ -48,7 +48,7 @@ public sealed class ReportBUS
     // Gộp doanh thu, số lượng và lợi nhuận theo nhóm thống kê.
     private static ReportResult Aggregate(List<Order> orders,List<OrderDetail> details,Dictionary<int,string> books,Dictionary<int,string> staff,Dictionary<int,string> customers,string group,string period)
     {
-        var facts=new List<(string Code,string Name,int Order,int Quantity,decimal Revenue,decimal Profit)>();
+        var facts=new List<(string Code,string Name,string PeriodCode,string PeriodName,int Order,int Quantity,decimal Revenue,decimal Profit)>();
         foreach(var order in orders)
         {
             var items=details.Where(x=>x.OrderID==order.OrderID).OrderBy(x=>x.OrderDetailID).ToList();var discounts=AllocateDiscount(items.Select(x=>x.UnitPrice*x.Quantity).ToList(),order.DiscountAmount);
@@ -56,12 +56,13 @@ public sealed class ReportBUS
             {
                 var item=items[i];var code=group=="product"?item.BookID.ToString():group=="employee"?(order.EmployeeID??0).ToString():group=="customer"?order.UserID.ToString():Period(order.CreateAt,period);
                 var name=group=="product"?books.GetValueOrDefault(item.BookID,code):group=="employee"?staff.GetValueOrDefault(order.EmployeeID??0,"Chưa phân công"):group=="customer"?customers.GetValueOrDefault(order.UserID,code):PeriodName(order.CreateAt,period);
-                var revenue=item.UnitPrice*item.Quantity-discounts[i];facts.Add((code,name,order.OrderID,item.Quantity,revenue,revenue-item.CostPrice*item.Quantity));
+                var revenue=item.UnitPrice*item.Quantity-discounts[i];facts.Add((code,name,Period(order.CreateAt,period),PeriodName(order.CreateAt,period),order.OrderID,item.Quantity,revenue,revenue-item.CostPrice*item.Quantity));
             }
         }
         var rows=facts.GroupBy(x=>(x.Code,x.Name)).Select(g=>new ReportRow(g.Key.Code,g.Key.Name,g.Select(x=>x.Order).Distinct().Count(),g.Sum(x=>x.Quantity),g.Sum(x=>x.Revenue),g.Sum(x=>x.Profit))).ToList();
         rows=group=="revenue"?rows.OrderBy(x=>x.Code,StringComparer.Ordinal).ToList():rows.OrderByDescending(x=>x.Revenue).ThenBy(x=>x.Code,StringComparer.Ordinal).ToList();
-        return new ReportResult(rows,rows.Sum(x=>x.Revenue),rows.Sum(x=>x.Profit),orders.Count);
+        var periodRows=facts.GroupBy(x=>(x.Code,x.Name,x.PeriodCode,x.PeriodName)).Select(g=>new ReportRow(g.Key.Code,g.Key.Name,g.Select(x=>x.Order).Distinct().Count(),g.Sum(x=>x.Quantity),g.Sum(x=>x.Revenue),g.Sum(x=>x.Profit)){PeriodCode=g.Key.PeriodCode,PeriodName=g.Key.PeriodName}).OrderBy(x=>x.PeriodCode,StringComparer.Ordinal).ThenBy(x=>x.Code,StringComparer.Ordinal).ToList();
+        return new ReportResult(rows,rows.Sum(x=>x.Revenue),rows.Sum(x=>x.Profit),orders.Count){PeriodRows=periodRows};
     }
     // Tạo mã kỳ ngày, tháng, quý hoặc năm để nhóm và sắp xếp dữ liệu.
     private static string Period(DateTime at,string period)=>period switch{"day"=>at.ToString("yyyy-MM-dd"),"month"=>at.ToString("yyyy-MM"),"quarter"=>$"{at.Year}-Q{(at.Month-1)/3+1}",_=>at.Year.ToString()};

@@ -3,6 +3,10 @@ namespace BloomBookShop.BUS.Models;
 // Dữ liệu một dòng thống kê.
 public sealed record ReportRow(string Code,string Name,int OrderCount,int Quantity,decimal Revenue,decimal Profit)
 {
+    // Mã kỳ dùng để ghép dữ liệu của từng đối tượng vào cột tháng hoặc quý.
+    public string PeriodCode { get; init; } = string.Empty;
+    // Nhãn kỳ bằng tiếng Việt.
+    public string PeriodName { get; init; } = string.Empty;
     // Tổng giá trị đơn hoàn thành gồm phí vận chuyển.
     public decimal Income { get; init; }
     // Tổng giá trị phiếu nhập hoàn thành sau chiết khấu.
@@ -15,6 +19,8 @@ public sealed record ReportRow(string Code,string Name,int OrderCount,int Quanti
 // Dữ liệu kết quả thống kê.
 public sealed record ReportResult(IReadOnlyList<ReportRow> Rows,decimal Revenue,decimal Profit,int OrderCount)
 {
+    // Phân bổ theo kỳ của từng đối tượng; danh sách Rows vẫn giữ tổng theo đối tượng.
+    public IReadOnlyList<ReportRow> PeriodRows { get; init; } = Array.Empty<ReportRow>();
     // Tổng thu của các kỳ.
     public decimal Income { get; init; }
     // Tổng chi nhập hàng của các kỳ.

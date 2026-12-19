@@ -29,6 +29,7 @@ public sealed partial class OrderBUS
         var lines=selected is null?all:all.Where(x=>selected.Contains(x.CartDetailID)).ToList();
         ValidationUtil.Require(lines.Count>0,"Giỏ hàng đang trống.");return lines.OrderBy(x=>x.BookID).ToList();
     }
+    
     // Kiểm tra sách, tồn kho và lập chi tiết đơn với giá bán, giá vốn hiện tại.
     private static async Task<List<OrderDetail>> PrepareDetails(List<CartDetail> lines,DateTime at,MySqlConnection conn,MySqlTransaction tx,CancellationToken ct)
     {

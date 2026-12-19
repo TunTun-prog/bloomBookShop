@@ -2,8 +2,8 @@
 window.BloomAdminModules.push(C => {
     const { D, esc, money, date, table } = C;
     C.chartSpecs = [];
-    const palette = ['#A9C7E8', '#B8DEC9', '#C8BCE8', '#F1C9AE', '#EDBCCA', '#F1DFAB', '#AFD8DE', '#C8D3E0'];
-    const borderPalette = ['#7EA5CD', '#8DBAA4', '#A697C5', '#D3A78B', '#CC94A6', '#CFB976', '#82B6BE', '#9BAFC5'];
+    const palette = ['#A9C7E8', '#B8DEC9', '#C8BCE8', '#F1C9AE', '#EDBCCA', '#F1DFAB', '#AFD8DE', '#C8D3E0', '#DCCDBD', '#CEDDAE'];
+    const borderPalette = ['#7EA5CD', '#8DBAA4', '#A697C5', '#D3A78B', '#CC94A6', '#CFB976', '#82B6BE', '#9BAFC5', '#B6A38B', '#A1B87B'];
     // Chỉ định dạng nhãn hiển thị; không đổi nhãn nguồn hoặc số liệu của biểu đồ.
     const displayLabel = label => {
         const text = String(label ?? '');
@@ -31,13 +31,13 @@ window.BloomAdminModules.push(C => {
             const donut = spec.type === 'doughnut', horizontal = spec.horizontal;
             const chart = new Chart(canvas, {
                 type: spec.type || 'bar',
-                data: { labels: spec.labels, datasets: spec.datasets.map((d, i) => ({ backgroundColor: donut ? palette : palette[i], borderColor: donut ? '#ffffff' : borderPalette[i], borderWidth: donut ? 3 : 2, borderRadius: donut ? 0 : 4, maxBarThickness: 28, pointRadius: 2, tension: .25, ...d })) },
+                data: { labels: spec.labels, datasets: spec.datasets.map((d, i) => ({ backgroundColor: donut ? palette : palette[i % palette.length], borderColor: donut ? '#ffffff' : borderPalette[i % borderPalette.length], borderWidth: donut ? 3 : 2, borderRadius: donut ? 0 : 4, maxBarThickness: 28, pointRadius: 2, tension: .25, grouped: true, ...d })) },
                 options: {
                     responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? 'y' : 'x', cutout: donut ? '70%' : undefined,
                     plugins: { legend: { display: donut || spec.datasets.length > 1, position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 10 } } }, tooltip: { callbacks: { title: items => displayLabel(items[0]?.label), label: item => item.dataset.label + ': ' + (item.dataset.metric === 'count' ? item.raw + ' ' + (item.dataset.unit || '') : money(item.raw)) } } },
                     scales: donut ? {} : {
-                        x: { type: horizontal ? 'linear' : 'category', beginAtZero: true, grid: { display: horizontal }, ticks: { color: '#62778b', font: { size: 10 }, callback: horizontal ? n => spec.datasets[0]?.metric === 'count' ? n : (Number(n) / 1000000).toFixed(1) + ' tr' : categoryLabel } },
-                        y: { type: horizontal ? 'category' : 'linear', beginAtZero: true, grid: { display: !horizontal, color: '#eef4ed' }, border: { display: false }, ticks: { color: '#62778b', font: { size: 10 }, callback: horizontal ? categoryLabel : n => spec.datasets[0]?.metric === 'count' ? n : (Number(n) / 1000000).toFixed(1) + ' tr' } },
+                        x: { type: horizontal ? 'linear' : 'category', beginAtZero: true, stacked: false, grid: { display: horizontal }, ticks: { ...(spec.grouped ? { autoSkip: false } : {}), color: '#62778b', font: { size: 10 }, callback: horizontal ? n => spec.datasets[0]?.metric === 'count' ? n : (Number(n) / 1000000).toFixed(1) + ' tr' : categoryLabel } },
+                        y: { type: horizontal ? 'category' : 'linear', beginAtZero: true, stacked: false, grid: { display: !horizontal, color: '#eef4ed' }, border: { display: false }, ticks: { color: '#62778b', font: { size: 10 }, callback: horizontal ? categoryLabel : n => spec.datasets[0]?.metric === 'count' ? n : (Number(n) / 1000000).toFixed(1) + ' tr' } },
                         ...(spec.countAxis ? { count: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Số đơn' } } } : {})
                     }
                 }
@@ -46,7 +46,7 @@ window.BloomAdminModules.push(C => {
         });
     };
     const net = o => o.subtotal - o.discount;
-    const years = () => [...new Set([C.year, ...D.orders.map(o => Number(o.date.slice(0, 4)))])].sort((a, b) => b - a).concat(C.year - 1).filter((x, i, a) => a.indexOf(x) === i);
+    const years = () => [...new Set([C.year, ...D.orders.map(o => Number(o.date.slice(0, 4))), ...D.receipts.map(o => Number((o.completed || o.date).slice(0, 4)))])].filter(Number.isFinite).sort((a, b) => b - a).concat(C.year - 1).filter((x, i, a) => a.indexOf(x) === i);
     const kpi = (label, value, note, ic) => `<div class="kpi"><div class="kpi-top">${label}<span class="kpi-icon">${C.icon(ic)}</span></div><strong>${value}</strong><small>${note}</small></div>`;
     C.pages['tong-quan'] = () => {
         const s = C.state(); s.dashboardYear ||= C.year; s.dashboardPeriod ||= 'month';
@@ -64,40 +64,29 @@ window.BloomAdminModules.push(C => {
     C.changes['admin-dashboard-year'] = el => { C.state().dashboardYear = Number(el.value); C.refresh(); };
     C.changes['admin-dashboard-period'] = el => { C.state().dashboardPeriod = el.value; C.refresh(); };
 
-    const groups = ['Doanh thu – Đơn – Lợi nhuận', 'Nhân viên', 'Khách hàng', 'Sản phẩm'];
     C.reportScope = f => {
-        const mode = f.time || 'Năm', year = Number(f.year || C.year), month = Number(f.month || 11), quarter = Number(f.quarter || 4);
-        const from = mode === 'Ngày' ? f.from || `${year}-01-01` : `${year}-${String(mode === 'Tháng' ? month : mode === 'Quý' ? (quarter - 1) * 3 + 1 : 1).padStart(2, '0')}-01`;
-        const endMonth = mode === 'Tháng' ? month : mode === 'Quý' ? quarter * 3 : 12;
-        const to = mode === 'Ngày' ? f.to || `${year}-12-31` : `${year}-${String(endMonth).padStart(2, '0')}-${new Date(year, endMonth, 0).getDate()}`;
-        return { mode, year, month, quarter, from, to };
+        const mode = f.time || 'Năm', year = Number(f.year || C.year);
+        const from = mode === 'Ngày' ? f.from || `${year}-01-01` : `${year}-01-01`;
+        const to = mode === 'Ngày' ? f.to || `${year}-12-31` : `${year}-12-31`;
+        return { mode, year, from, to };
     };
     C.reportTimeFields = () => {
         const f = C.state().filters, mode = f.time || 'Năm';
         let html = C.field('time', 'Bộ lọc thời gian', `<select name="time" id="admin-report-time">${['Ngày', 'Tháng', 'Quý', 'Năm'].map(x => C.opt(x, x, mode)).join('')}</select>`);
         if (mode === 'Ngày') html += C.field('from', 'Từ ngày', `<input name="from" type="date" value="${f.from || C.year + '-01-01'}" required/>`) + C.field('to', 'Đến ngày', `<input name="to" type="date" value="${f.to || C.year + '-12-31'}" required/>`);
-        else html += C.field('year', 'Năm', `<select name="year">${years().map(x => C.opt(x, x, f.year || C.year)).join('')}</select>`)
-            + (mode === 'Tháng' ? C.field('month', 'Tháng', `<select name="month">${Array.from({ length: 12 }, (_, i) => C.opt(i + 1, 'Tháng ' + (i + 1), f.month || 11)).join('')}</select>`) : '')
-            + (mode === 'Quý' ? C.field('quarter', 'Quý', `<select name="quarter">${[1, 2, 3, 4].map(x => C.opt(x, 'Quý ' + x, f.quarter || 4)).join('')}</select>`) : '');
-        if ((C.state().reportGroup || 0) >= 4) html += C.field('period', 'Hiển thị theo', `<select name="period">${[['day','Ngày'],['month','Tháng'],['quarter','Quý'],['year','Năm']].map(([value,label]) => C.opt(value,label,f.period || 'month')).join('')}</select>`);
+        else html += C.field('year', 'Năm', `<select name="year" data-auto-filter>${years().map(x => C.opt(x, x, f.year || C.year)).join('')}</select>`);
+        if ((C.state().reportGroup || 0) >= 4 && !['Tháng','Quý'].includes(mode)) html += C.field('period', 'Hiển thị theo', `<select name="period">${[['day','Ngày'],['month','Tháng'],['quarter','Quý'],['year','Năm']].map(([value,label]) => C.opt(value,label,f.period || 'month')).join('')}</select>`);
         return html;
     };
     C.changes['admin-report-time'] = el => {
         const values = Object.fromEntries(new FormData(el.closest('form')));
-        C.state().filters = { ...C.state().filters, ...values, time: el.value }; C.state().page = 1; C.refresh();
+        const filters = { ...C.state().filters, ...values, time: el.value };
+        delete filters.month; delete filters.quarter;
+        C.state().filters = filters; C.state().page = 1; C.refresh();
     };
-    const chartFor = (id, title, rows, label, value, count = false, donut = false) => C.chartCard(id, title, { type: donut ? 'doughnut' : 'bar', horizontal: !donut, labels: rows.map(label), datasets: [{ label: title, data: rows.map(value), metric: count ? 'count' : 'money', unit: count ? 'đơn / cuốn' : undefined }] });
-    const periodKey = (date, scope) => scope.mode === 'Ngày' || scope.mode === 'Tháng' ? date : date.slice(0, 7);
-    const periodLabels = scope => {
-        const keys = [];
-        if (scope.mode === 'Năm' || scope.mode === 'Quý') {
-            const first = scope.mode === 'Năm' ? 1 : (scope.quarter - 1) * 3 + 1, count = scope.mode === 'Năm' ? 12 : 3;
-            for (let m = first; m < first + count; m++) keys.push(`${scope.year}-${String(m).padStart(2, '0')}`);
-        } else {
-            const day = new Date(scope.from + 'T12:00:00Z'), end = new Date(scope.to + 'T12:00:00Z');
-            for (let i = 0; day <= end && i < 366; i++, day.setUTCDate(day.getUTCDate() + 1)) keys.push(day.toISOString().slice(0, 10));
-        }
-        return keys;
-    };
+    // Cùng một trục thời gian cho biểu đồ, bảng và file xuất; kỳ trống có giá trị 0.
+    C.reportPeriods = scope => ['Tháng','Quý'].includes(scope.mode)
+        ? Array.from({length:scope.mode === 'Tháng' ? 12 : 4}, (_, i) => ({code:scope.mode === 'Tháng' ? `${scope.year}-${String(i+1).padStart(2,'0')}` : `${scope.year}-Q${i+1}`,name:`${scope.mode} ${i+1}`}))
+        : [];
     C.actions['report-group'] = el => { C.state().reportGroup = Number(el.dataset.group); C.state().page = 1; C.refresh(); };
 });

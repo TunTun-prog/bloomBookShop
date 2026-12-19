@@ -3,30 +3,40 @@
 using MySqlConnector;
 using BloomBookShop.DAO.Infrastructure;
 using Entity = BloomBookShop.DTO.Entities.User;
+using System.Data.Common;
 namespace BloomBookShop.DAO.DataAccess;
 // Truy cập dữ liệu khách hàng.
 public sealed partial class UserDAO
 {
-    // Đọc danh sách khách hàng theo phạm vi được phép.
+    //Đọc danh sách khách hàng theo phạm vi được phép.
     public Task<List<Entity>> FindAll(int limit = 20, int offset = 0, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
         return Query("SELECT `UserID`, `UserName`, `NumberPhone`, `FirstName`, `LastName`, `Email`, `Gender`, `Status`, `Password` FROM `Users` ORDER BY `UserID` LIMIT @Limit OFFSET @Offset", [DbCommands.P("@Limit", limit), DbCommands.P("@Offset", offset)], conn, tx, ct);
     }
-    // Tìm khách hàng theo mã.
+
+    
+    //Tìm khách hàng theo mã.
     public async Task<Entity?> FindById(int id, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
         return (await Query("SELECT `UserID`, `UserName`, `NumberPhone`, `FirstName`, `LastName`, `Email`, `Gender`, `Status`, `Password` FROM `Users` WHERE `UserID`=@Id", [DbCommands.P("@Id", id)], conn, tx, ct)).SingleOrDefault();
     }
+    
+
+    
     // Tìm và khóa khách hàng theo mã để cập nhật trong giao dịch.
     public async Task<Entity?> FindByIdForUpdate(int id, MySqlConnection conn, MySqlTransaction tx, CancellationToken ct = default)
     {
         return (await Query("SELECT `UserID`, `UserName`, `NumberPhone`, `FirstName`, `LastName`, `Email`, `Gender`, `Status`, `Password` FROM `Users` WHERE `UserID`=@Id FOR UPDATE", [DbCommands.P("@Id", id)], conn, tx, ct)).SingleOrDefault();
     }
+
+    
     // Tìm kiếm khách hàng theo từ khóa và phân trang.
     public Task<List<Entity>> Search(string query, int limit, int offset, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
         return Query("SELECT `UserID`, `UserName`, `NumberPhone`, `FirstName`, `LastName`, `Email`, `Gender`, `Status`, `Password` FROM `Users` WHERE (`UserName` LIKE @Query OR `NumberPhone` LIKE @Query OR `FirstName` LIKE @Query OR `LastName` LIKE @Query OR `Email` LIKE @Query OR `Gender` LIKE @Query OR `Status` LIKE @Query) ORDER BY `UserID` LIMIT @Limit OFFSET @Offset", [DbCommands.P("@Query", "%" + query + "%"), DbCommands.P("@Limit", limit), DbCommands.P("@Offset", offset)], conn, tx, ct);
     }
+
+    
     // Đếm khách hàng phù hợp với điều kiện tìm kiếm.
     public async Task<long> Count(string query = "", MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {

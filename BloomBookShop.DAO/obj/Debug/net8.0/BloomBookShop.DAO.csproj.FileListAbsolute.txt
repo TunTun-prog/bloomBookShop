@@ -16,3 +16,4 @@ D:\BloomBookShop\BloomBookShop.DAO\obj\Debug\net8.0\refint\BloomBookShop.DAO.dll
 D:\BloomBookShop\BloomBookShop.DAO\obj\Debug\net8.0\BloomBookShop.DAO.xml
 D:\BloomBookShop\BloomBookShop.DAO\obj\Debug\net8.0\BloomBookShop.DAO.pdb
 D:\BloomBookShop\BloomBookShop.DAO\obj\Debug\net8.0\ref\BloomBookShop.DAO.dll
+D:\BloomBookShop\BloomBookShop.DAO\obj\Debug\net8.0\BloomBookShop.DAO.sourcelink.json

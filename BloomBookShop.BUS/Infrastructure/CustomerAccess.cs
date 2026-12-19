@@ -10,6 +10,7 @@ internal static class CustomerAccess
     internal static async Task<User> Lock(int userId,MySqlConnection conn,MySqlTransaction tx,CancellationToken ct)
     {
         var user=await new UserDAO().FindByIdForUpdate(userId,conn,tx,ct);
-        ValidationUtil.Require(user is not null && user.Status=="Active","Khách hàng không tồn tại hoặc đã bị khóa.");return user!;
+        ValidationUtil.Require(user is not null && user.Status=="Active","Khách hàng không tồn tại hoặc đã bị khóa.");
+        return user!;
     }
 }

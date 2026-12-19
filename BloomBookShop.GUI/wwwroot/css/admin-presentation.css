@@ -190,6 +190,19 @@ body:has(#admin-shell:not([hidden])) #modal-root .action-icon:hover { background
 #admin-shell .admin-book-cell small { font-size: 10px !important; color: #8297a9 !important; margin-top: 4px; }
 #admin-shell .admin-book-cell .book-cover { width: 34px; min-width: 34px; height: 49px; border-radius: 2px; box-shadow: 1px 2px 3px #0b254512; }
 #admin-shell .admin-book-cell .uploaded-book-image { width: 34px; height: 49px; }
+#admin-shell .admin-price-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 112px; }
+#admin-shell .admin-price-cell > strong { color: var(--ui-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+#admin-shell .admin-price-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#admin-shell .admin-price-offer del { color: #8297a9; font-size: 10px; font-variant-numeric: tabular-nums; }
+#admin-shell .book-promotion-details { border-top: 1px solid var(--ui-border); padding-top: 20px; margin-top: 20px; }
+#admin-shell .book-promotion-details h3 { font-size: 12px; margin: 0 0 12px; }
+#admin-shell .book-promotion-details > h3:not(:first-child) { margin-top: 20px; }
+#admin-shell .book-promotion-details > .muted { font-size: 11px; line-height: 1.7; }
+#admin-shell .book-promotion-card { border: 1px solid var(--ui-border); border-radius: 8px; padding: 12px; background: #f8faf9; }
+#admin-shell .book-promotion-card .row { flex-wrap: wrap; gap: 8px; }
+#admin-shell .book-promotion-card strong { font-size: 11px; color: var(--ui-secondary); }
+#admin-shell .book-promotion-card p { font-size: 10px; line-height: 1.7; color: #6e8598; margin: 8px 0; }
+#admin-shell .book-promotion-link { font-size: 11px; color: var(--ui-primary); }
 #admin-shell .badge { border: 1px solid #dce6ee; border-radius: 5px; color: #355d7d; background: #f0f5f8; padding: 3px 7px; font-weight: 500; font-size: 10px; line-height: 1.5; }
 #admin-shell .badge.green { color: #3c6656; border-color: #d8e7dc; background: #eef4ed; }
 #admin-shell .badge.orange { color: #7c6849; border-color: #e9e1d3; background: #f8f5ee; }
@@ -287,6 +300,8 @@ body:has(#admin-shell:not([hidden])) #modal-root .action-icon:hover { background
 #admin-shell .report-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #admin-shell .metric-note { font-size: 10px; color: #8a9eaf; line-height: 1.95; margin-top: -5px; margin-bottom: 24px; }
 #admin-shell .analytics-grid { gap: 22px; margin-bottom: 24px; }
+#admin-shell .analytics-periods > .chart-full { grid-column: 1 / -1; }
+#admin-shell .analytics-periods > .chart-full .analytics-canvas { height: 360px; }
 #admin-shell .analytics-chart { padding: 23px !important; }
 #admin-shell .analytics-chart h2 { color: var(--ui-secondary); font-size: 13px !important; font-weight: 500; margin-bottom: 25px !important; letter-spacing: -.15px; }
 #admin-shell .analytics-canvas { height: 284px; }
