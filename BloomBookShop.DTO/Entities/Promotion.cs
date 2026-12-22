@@ -16,9 +16,6 @@ public sealed class Promotion
     // Cột Promotions.PromotionName.
     public string PromotionName { get; set; } = string.Empty;
 
-    // Cột Promotions.PromotionType.
-    public string PromotionType { get; set; } = string.Empty;
-
     // Cột Promotions.StartDate.
     public DateTime StartDate { get; set; }
 

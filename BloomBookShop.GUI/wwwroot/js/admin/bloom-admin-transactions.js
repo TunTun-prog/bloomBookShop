@@ -27,16 +27,29 @@ window.BloomAdminModules.push(C => {
     C.pages['hoa-don'] = () => C.transactionPage(false);
     C.pages['phieu-nhap'] = () => C.transactionPage(true);
     const itemTable = (o, receipt) => table(['Tên sách', 'SL', receipt ? 'Giá nhập' : 'Đơn giá', 'Thành tiền'], o.items.map(i => `<tr><td>${esc(D.books.find(x => x.id === i.bookId)?.name || i.bookId)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty * i.price)}</td></tr>`));
+    // Khối tóm tắt: con số và trạng thái quan trọng nhất hiện ngay đầu panel chi tiết.
+    const summary = (label, total, tags) => `<div class="detail-summary"><div class="detail-summary-total"><span>${label}</span><strong>${money(total)}</strong></div><div class="detail-summary-tags">${tags}</div></div>`;
+    const facts = (pairs, cls = '') => `<dl class="detail-facts ${cls}">${pairs.map(([k, v, full]) => C.fact(k, v, full)).join('')}</dl>`;
     C.orderDetail = (o, actions = true) => {
         if (!o) return C.empty();
-        return C.detail('Hóa đơn ' + o.id, 'Ngày lập: ' + date(o.date), `<dl class="detail-facts">${[
-            ['Khách hàng', o.customer], ['Số điện thoại', o.phone], ['Nhân viên', o.staff], ['Phương thức thanh toán', o.payment]
-        ].map(([k, v]) => C.fact(k, esc(v))).join('')}${C.fact('Thanh toán', C.tag(o.paid))}${C.fact('Trạng thái đơn', C.tag(o.status))}${C.fact('Địa chỉ nhận hàng', esc(o.address), true)}</dl><h3>Sách trong đơn (${o.items.length})</h3>${itemTable(o, false)}${totals(o)}`,
+        const promo = o.raw?.appliedPromotionID ? D.promotions.find(p => p.id === String(o.raw.appliedPromotionID)) : null;
+        const content = summary('Tổng thanh toán', o.total, C.tag(o.status) + C.tag(o.paid))
+            + facts([['Mã hóa đơn', esc(o.id)], ['Ngày lập', date(o.date)], ['Khách hàng', esc(o.customer)], ['Phương thức thanh toán', esc(o.payment)]], 'detail-key-facts')
+            + `<h3 class="detail-section-heading">Sách trong đơn (${o.items.length})</h3>${itemTable(o, false)}${totals(o)}`
+            + `<h3 class="detail-section-heading">Thông tin giao hàng</h3>` + facts([['Người nhận', esc(o.name)], ['Số điện thoại', esc(o.phone)], ['Phương thức giao', esc(o.delivery)], ['Địa chỉ nhận hàng', esc(o.address), true]])
+            + `<h3 class="detail-section-heading">Thông tin khác</h3>` + facts([['Nhân viên xử lý', esc(o.staff)], ['Mã khách hàng', esc(o.customerId)], ['Khuyến mãi cấp đơn', promo ? esc(promo.name) : 'Không áp dụng', true]]);
+        return C.detail('Hóa đơn ' + o.id, 'Ngày lập: ' + date(o.date), content,
             actions ? `${o.status === 'Chờ xác nhận' ? C.button('order-confirm', 'Xác nhận', C.attr(o.id), 'primary') : ''}${!['Hoàn thành', 'Đã hủy'].includes(o.status) ? C.button('order-status', 'Cập nhật trạng thái', C.attr(o.id)) + C.button('order-cancel', 'Hủy đơn', C.attr(o.id), 'danger') : ''}${C.button('transaction-pdf', 'Xuất PDF', C.attr(o.id))}` : '');
     };
     C.receiptDetail = (o, actions = true) => {
         if (!o) return C.empty();
-        return C.detail('Phiếu nhập ' + o.id, 'Ngày tạo: ' + date(o.date), `<dl class="detail-facts">${C.fact('Nhà cung cấp', esc(o.supplier))}${C.fact('Nhân viên', esc(o.staff))}${C.fact('Trạng thái', C.tag(o.status))}${C.fact('Ngày hoàn thành', date(o.completed))}</dl><h3>Sách nhập (${o.items.length})</h3>${itemTable(o, true)}${totals(o, true)}${o.status === 'Hoàn thành' ? '<p class="read-only-note">Phiếu đã hoàn thành · Chỉ xem thông tin</p>' : ''}`,
+        const quantity = o.items.reduce((n, i) => n + Number(i.qty || 0), 0);
+        const content = summary('Tổng tiền phiếu nhập', o.total, C.tag(o.status))
+            + facts([['Mã phiếu nhập', esc(o.id)], ['Nhà cung cấp', esc(o.supplier)], ['Ngày tạo', date(o.date)], ['Ngày hoàn thành', o.completed ? date(o.completed) : 'Chưa hoàn thành']], 'detail-key-facts')
+            + `<h3 class="detail-section-heading">Sách nhập (${o.items.length})</h3>${itemTable(o, true)}${totals(o, true)}`
+            + `<h3 class="detail-section-heading">Thông tin khác</h3>` + facts([['Nhân viên lập phiếu', esc(o.staff)], ['Tổng số lượng nhập', quantity + ' cuốn']])
+            + (o.status === 'Hoàn thành' ? '<p class="read-only-note">Phiếu đã hoàn thành · Chỉ xem thông tin</p>' : '');
+        return C.detail('Phiếu nhập ' + o.id, 'Ngày tạo: ' + date(o.date), content,
             actions ? `${o.status === 'Bản nháp' ? C.iconButton('receipt-edit', 'Chỉnh sửa phiếu nhập', 'edit', C.attr(o.id)) + C.button('receipt-complete', 'Hoàn thành', C.attr(o.id), 'primary') : ''}${C.button('transaction-pdf', 'Xuất PDF', C.attr(o.id))}` : '');
     };
     C.details['hoa-don'] = id => C.orderDetail(D.orders.find(x => x.id === id), true);

@@ -16,9 +16,6 @@ public sealed class ProductPromotion
     // Cột ProductPromotion.PromotionID.
     public int PromotionID { get; set; }
 
-    // Cột ProductPromotion.PromotionType.
-    public string PromotionType { get; set; } = string.Empty;
-
     // Cột ProductPromotion.BookID.
     public int BookID { get; set; }
 

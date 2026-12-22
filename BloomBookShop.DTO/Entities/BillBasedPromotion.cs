@@ -16,9 +16,6 @@ public sealed class BillBasedPromotion
     // Cột BillBasedPromotion.PromotionID.
     public int PromotionID { get; set; }
 
-    // Cột BillBasedPromotion.PromotionType.
-    public string PromotionType { get; set; } = string.Empty;
-
     // Cột BillBasedPromotion.MinOrderAmount.
     public decimal MinOrderAmount { get; set; }
 

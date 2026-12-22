@@ -8,7 +8,7 @@ public sealed partial class PromotionBUS
     // Chọn mức giảm đang hiệu lực cao nhất, giữ nguyên giá bán cơ bản của sách.
     public static BookPricing GetBookPricing(IReadOnlyList<Book> books,IReadOnlyList<PromotionDefinition> offers,DateTime at)
     {
-        var productOffers=offers.Where(x=>x.Promotion.PromotionType=="product").ToList();
+        var productOffers=offers.Where(x=>x.Products.Count>0).ToList();
         var rules=productOffers.SelectMany(x=>x.Products.Select(p=>new{p.BookID,Offer=new BookPricePromotion(x.Promotion.PromotionID,x.Promotion.PromotionName,x.Promotion.StartDate,x.Promotion.FinishDate,p.DiscountPercent)})).ToLookup(x=>x.BookID,x=>x.Offer);
         var prices=books.Select(book=>{
             var active=rules[book.BookID].Where(x=>x.StartDate<=at&&x.FinishDate>=at).OrderByDescending(x=>x.DiscountPercent).ThenBy(x=>x.PromotionID).FirstOrDefault();

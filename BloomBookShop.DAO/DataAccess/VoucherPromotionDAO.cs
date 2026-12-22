@@ -10,7 +10,7 @@ public sealed partial class VoucherPromotionDAO
     // Thêm mã giảm giá và trả mã bản ghi mới.
     public Task<int> Insert(Entity entity, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
-        return DbCommands.Write("INSERT INTO `VoucherPromotion` (`PromotionID`, `PromotionType`, `VoucherName`, `VoucherCode`, `DiscountPercent`) VALUES (@PromotionID, @PromotionType, @VoucherName, @VoucherCode, @DiscountPercent)", [DbCommands.P("@PromotionID", entity.PromotionID), DbCommands.P("@PromotionType", entity.PromotionType), DbCommands.P("@VoucherName", entity.VoucherName), DbCommands.P("@VoucherCode", entity.VoucherCode), DbCommands.P("@DiscountPercent", entity.DiscountPercent)], conn, tx, true, ct);
+        return DbCommands.Write("INSERT INTO `VoucherPromotion` (`PromotionID`, `VoucherName`, `VoucherCode`, `DiscountPercent`) VALUES (@PromotionID, @VoucherName, @VoucherCode, @DiscountPercent)", [DbCommands.P("@PromotionID", entity.PromotionID), DbCommands.P("@VoucherName", entity.VoucherName), DbCommands.P("@VoucherCode", entity.VoucherCode), DbCommands.P("@DiscountPercent", entity.DiscountPercent)], conn, tx, true, ct);
     }
     // Thực hiện truy vấn có tham số và trả danh sách mã giảm giá.
     private Task<List<Entity>> Query(string sql, MySqlParameter[] parameters, MySqlConnection? conn, MySqlTransaction? tx, CancellationToken ct) => DbCommands.Read(sql,parameters,Map,conn,tx,ct);
@@ -19,9 +19,8 @@ public sealed partial class VoucherPromotionDAO
     {
         VoucherPromotionID = r.GetInt32(0),
         PromotionID = r.GetInt32(1),
-        PromotionType = r.GetString(2),
-        VoucherName = r.GetString(3),
-        VoucherCode = r.GetString(4),
-        DiscountPercent = r.GetDecimal(5),
+        VoucherName = r.GetString(2),
+        VoucherCode = r.GetString(3),
+        DiscountPercent = r.GetDecimal(4),
     };
 }

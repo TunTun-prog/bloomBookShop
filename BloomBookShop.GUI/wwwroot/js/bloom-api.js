@@ -1,4 +1,11 @@
 /* Nguồn dữ liệu thực dùng chung. Không khôi phục tài khoản, giỏ hoặc đơn từ localStorage. */
+/* Tìm kiếm "hoặc": nhiều từ khóa ngăn cách bằng | hoặc chữ "hoặc"/"OR"; khớp khi có ít nhất một từ khóa. */
+window.BloomSearch = (() => {
+  const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase();
+  const terms=query=>fold(query).split(/\s*\|\s*|\s+(?:hoac|or)\s+/).map(x=>x.trim()).filter(Boolean);
+  const matches=(text,query)=>{const list=terms(query);if(!list.length)return true;const value=fold(text);return list.some(t=>value.includes(t));};
+  return {fold,terms,matches};
+})();
 window.BloomRemote = (() => {
   'use strict';
   const D = window.BloomData = {books:[],categories:[],categoryRows:[],staff:[],customers:[],suppliers:[],orders:[],receipts:[],promotions:[],ledger:[]};
@@ -33,9 +40,18 @@ window.BloomRemote = (() => {
     const pricing=source?.bookPricing?.books.find(p=>p.bookID===x.bookID)||null;
     return {id:id(x.bookID),name:x.bookName,author:x.authorName||'Đang cập nhật',category:categories[0]?.categoryName||'Chưa phân loại',categoryNames:categories.map(c=>c.categoryName),categoryIds:categories.map(c=>c.categoryID),publisher:x.publisherName,price:x.salePrice,effectivePrice:pricing?.effectivePrice??x.salePrice,pricing,original:x.quotedPrice,year:x.publicationYear,pages:x.pageCount,isbn:x.isbn||'',binding:x.coverType==='HardCover'?'Bìa cứng':'Bìa mềm',stock:x.stockQuantity,minStock:x.minStock??0,avgCost:x.averageCost??0,image:x.imageURL,description:x.description||'',visible:x.status!=='hide',language:'',source:'https://nhanam.vn',sold:source?.sales?.[x.bookID]||0,rating:null,raw:x};
   }
+  const offerLabels={bill:'Hóa đơn',voucher:'Voucher',product:'Sản phẩm'};
+  // Một chương trình có thể gồm nhiều loại; loại được suy ra từ phần bill/voucher/products có dữ liệu.
   function mapOffer(x) {
-    const p=x.promotion, type={bill:'Hóa đơn',voucher:'Voucher',product:'Sản phẩm'}[p.promotionType];
-    return {id:id(p.promotionID),name:p.promotionName,type,start:day(p.startDate),end:day(p.finishDate),percent:x.bill?.discountPercent??x.voucher?.discountPercent??0,minimum:x.bill?.minOrderAmount??0,min:x.bill?.minOrderAmount??0,code:x.voucher?.voucherCode||('HD'+p.promotionID),voucherName:x.voucher?.voucherName||p.promotionName,products:x.products.map(p=>({bookId:id(p.bookID),percent:p.discountPercent})),raw:x};
+    const p=x.promotion, products=x.products||[];
+    const keys=['bill','voucher','product'].filter(k=>k==='product'?products.length>0:!!x[k]);
+    const types=keys.map(k=>offerLabels[k]);
+    const billPercent=x.bill?.discountPercent??0, voucherPercent=x.voucher?.discountPercent??0;
+    return {id:id(p.promotionID),name:p.promotionName,types,type:types.join(' + '),start:day(p.startDate),end:day(p.finishDate),
+      percent:Math.max(billPercent,voucherPercent),billPercent,voucherPercent,minimum:x.bill?.minOrderAmount??0,
+      min:x.voucher?0:(x.bill?.minOrderAmount??0),hasBill:!!x.bill,hasVoucher:!!x.voucher,orderLevel:!!(x.bill||x.voucher),
+      code:x.voucher?.voucherCode||('HD'+p.promotionID),voucherName:x.voucher?.voucherName||'',
+      products:products.map(p=>({bookId:id(p.bookID),percent:p.discountPercent})),raw:x};
   }
   function mapOrder(x,items,source=state.admin) {
     const payments=source?.payments||state.public?.payments||[],shipping=source?.shipping||state.public?.shipping||[];

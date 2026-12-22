@@ -9,6 +9,6 @@ public sealed partial class PromotionDAO
     // Lấy khuyến mãi đang hiệu lực tại thời điểm chỉ định.
     public Task<List<Entity>> FindEffective(DateTime at, MySqlConnection? conn = null, MySqlTransaction? tx = null, CancellationToken ct = default)
     {
-        return Query("SELECT `PromotionID`, `PromotionName`, `PromotionType`, `StartDate`, `FinishDate` FROM `Promotions` WHERE `StartDate`<=@At AND `FinishDate`>=@At", [DbCommands.P("@At", at)], conn, tx, ct);
+        return Query("SELECT `PromotionID`, `PromotionName`, `StartDate`, `FinishDate` FROM `Promotions` WHERE `StartDate`<=@At AND `FinishDate`>=@At", [DbCommands.P("@At", at)], conn, tx, ct);
     }
 }

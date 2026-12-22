@@ -12,6 +12,9 @@ window.BloomStore = {
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/g, "d")
         .toLowerCase();
+    // Tìm kiếm "hoặc": "Nam Cao | Tô Hoài" hoặc "Nam Cao hoặc Tô Hoài" trả về sách khớp một trong các từ khóa.
+    const anyTerm = (text, query) =>
+      window.BloomSearch ? window.BloomSearch.matches(text, query) : fold(text).includes(fold(query));
     const read = (k, d) => {
         try {
           return JSON.parse(localStorage.getItem("bloom-shop-" + k)) ?? d;
@@ -91,9 +94,10 @@ window.BloomStore = {
       const rows = orders.filter(
         (o) =>
           (!status || o.status === status) &&
-          fold(
+          anyTerm(
             o.id + " " + o.items.map((x) => get(x.id)?.name).join(" "),
-          ).includes(q) &&
+            params.get("q"),
+          ) &&
           (!from || o.date.slice(0, 10) >= from) &&
           (!to || o.date.slice(0, 10) <= to),
       );
@@ -211,7 +215,7 @@ window.BloomStore = {
         max = Number(params.get("max") || 1000000);
       let rows = books.filter(
         (b) =>
-          fold(b.name + " " + b.author + " " + b.publisher).includes(q) &&
+          anyTerm(b.name + " " + b.author + " " + b.publisher, params.get("q")) &&
           b.visible !== false && b.price >= min &&
           b.price <= max &&
           [
@@ -484,7 +488,7 @@ window.BloomStore = {
       route = r;
       params = p;
       document.body.classList.add("shop-desktop");
-      vouchers.splice(0,vouchers.length,...(R.state.public?.offers||[]).filter(x=>x.promotion.promotionType!=='product').map(x=>{const offer=R.mapOffer(x);return {...offer,expiry:R.day(x.promotion.finishDate),endsAt:x.promotion.finishDate};}));
+      vouchers.splice(0,vouchers.length,...(R.state.public?.offers||[]).filter(x=>x.bill||x.voucher).map(x=>{const offer=R.mapOffer(x);return {...offer,expiry:R.day(x.promotion.finishDate),endsAt:x.promotion.finishDate};}));
       const html =
         route === "/"
           ? home()
@@ -514,7 +518,7 @@ window.BloomStore = {
         .forEach((x) => x.removeAttribute("open"));
       if (document.querySelector('.shop-filters')) document.querySelector('.shop-filters').scrollTop = filterScroll;
       menus();
-      vouchers.splice(0,vouchers.length,...(R.state.public?.offers||[]).filter(x=>x.promotion.promotionType!=='product').map(x=>{const offer=R.mapOffer(x);return {...offer,expiry:R.day(x.promotion.finishDate),endsAt:x.promotion.finishDate};}));
+      vouchers.splice(0,vouchers.length,...(R.state.public?.offers||[]).filter(x=>x.bill||x.voucher).map(x=>{const offer=R.mapOffer(x);return {...offer,expiry:R.day(x.promotion.finishDate),endsAt:x.promotion.finishDate};}));
       if (['/gio-hang','/thanh-toan'].includes(route)) refreshSummary().catch(error=>toast(error.message));
       persist();
       document.title =

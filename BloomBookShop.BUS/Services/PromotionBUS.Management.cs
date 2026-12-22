@@ -14,10 +14,14 @@ public sealed partial class PromotionBUS
     {
         ValidationUtil.Text(promotion.PromotionName,"Tên khuyến mãi",50);
         ValidationUtil.Require(promotion.FinishDate>promotion.StartDate,"Ngày kết thúc phải sau ngày bắt đầu.");
-        ValidationUtil.Require(promotion.PromotionType is "bill" or "voucher" or "product","Loại khuyến mãi không hợp lệ.");
-        if(promotion.PromotionType=="bill")ValidationUtil.Require(bill is not null&&bill.MinOrderAmount>=0&&bill.DiscountPercent is >=0 and <=100&&voucher is null&&(products is null||products.Count==0),"Cấu hình khuyến mãi hóa đơn không hợp lệ.");
-        if(promotion.PromotionType=="voucher")ValidationUtil.Require(voucher is not null&&voucher.VoucherCode.Length is >0 and <=20&&voucher.VoucherName.Length is >0 and <=255&&voucher.DiscountPercent is >=0 and <=100&&bill is null&&(products is null||products.Count==0),"Cấu hình voucher không hợp lệ.");
-        if(promotion.PromotionType=="product")ValidationUtil.Require(bill is null&&voucher is null&&products is {Count:>0}&&products.All(x=>x.DiscountPercent is >=0 and <=100)&&products.Select(x=>x.BookID).Distinct().Count()==products.Count,"Danh sách giảm giá sản phẩm không hợp lệ.");
+        ValidationUtil.Require(bill is not null||voucher is not null||products is {Count:>0},"Chương trình cần có ít nhất một loại khuyến mãi: hóa đơn, voucher hoặc sản phẩm.");
+        if(bill is not null)ValidationUtil.Require(bill.MinOrderAmount>=0&&bill.DiscountPercent is >0 and <=100,"Cấu hình khuyến mãi hóa đơn không hợp lệ.");
+        if(voucher is not null)
+        {
+            voucher.VoucherCode=(voucher.VoucherCode??string.Empty).Trim().ToUpperInvariant();voucher.VoucherName=(voucher.VoucherName??string.Empty).Trim();
+            ValidationUtil.Require(voucher.VoucherCode.Length is >0 and <=20&&voucher.VoucherName.Length is >0 and <=255&&voucher.DiscountPercent is >0 and <=100,"Cấu hình voucher không hợp lệ.");
+        }
+        if(products is {Count:>0})ValidationUtil.Require(products.All(x=>x.DiscountPercent is >0 and <=100)&&products.Select(x=>x.BookID).Distinct().Count()==products.Count,"Danh sách giảm giá sản phẩm không hợp lệ hoặc bị trùng sách.");
     }
     // Thêm khuyến mãi sau khi kiểm tra dữ liệu.
     public async Task<int> Create(Promotion promotion,BillBasedPromotion? bill,VoucherPromotion? voucher,IReadOnlyList<ProductPromotion>? products,int actorId,CancellationToken ct=default)
@@ -33,7 +37,7 @@ public sealed partial class PromotionBUS
         await AuthorizationUtil.Staff(actorId,ct:ct);Validate(promotion,bill,voucher,products);
         await TransactionRunner.Run(async(conn,tx)=>{
             var dao=new PromotionDAO();var old=await dao.FindByIdForUpdate(promotion.PromotionID,conn,tx,ct);ValidationUtil.Require(old is not null,"Không tìm thấy khuyến mãi.");
-            ValidationUtil.Require(old!.PromotionType==promotion.PromotionType||await new OrderDAO().CountByPromotion(promotion.PromotionID,conn,tx,ct)==0,"Không được đổi loại khuyến mãi đã dùng trong đơn.");
+            ValidationUtil.Require(bill is not null||voucher is not null||await new OrderDAO().CountByPromotion(promotion.PromotionID,conn,tx,ct)==0,"Khuyến mãi đã dùng trong đơn phải giữ phần giảm giá hóa đơn hoặc voucher.");
             await ClearRules(promotion.PromotionID,conn,tx,ct);await dao.Update(promotion,conn,tx,ct);await SaveRules(promotion,bill,voucher,products,conn,tx,ct);return true;
         },ct);
     }
@@ -55,12 +59,12 @@ public sealed partial class PromotionBUS
     // Lưu điều kiện theo loại khuyến mãi tương ứng.
     private static async Task SaveRules(Promotion promotion,BillBasedPromotion? bill,VoucherPromotion? voucher,IReadOnlyList<ProductPromotion>? products,MySqlConnection conn,MySqlTransaction tx,CancellationToken ct)
     {
-        if(bill is not null){bill.PromotionID=promotion.PromotionID;bill.PromotionType="bill";await new BillBasedPromotionDAO().Insert(bill,conn,tx,ct);}
-        if(voucher is not null){voucher.PromotionID=promotion.PromotionID;voucher.PromotionType="voucher";await new VoucherPromotionDAO().Insert(voucher,conn,tx,ct);}
+        if(bill is not null){bill.PromotionID=promotion.PromotionID;await new BillBasedPromotionDAO().Insert(bill,conn,tx,ct);}
+        if(voucher is not null){ValidationUtil.Require((await new VoucherPromotionDAO().FindByCode(voucher.VoucherCode,conn,tx,ct)).Count==0,"Mã voucher đã được dùng cho chương trình khác.");voucher.PromotionID=promotion.PromotionID;await new VoucherPromotionDAO().Insert(voucher,conn,tx,ct);}
         foreach(var product in products??[])
         {
             ValidationUtil.Require(await new BookDAO().FindById(product.BookID,conn,tx,ct) is not null,"Sách khuyến mãi không tồn tại.");
-            product.PromotionID=promotion.PromotionID;product.PromotionType="product";await new ProductPromotionDAO().Insert(product,conn,tx,ct);
+            product.PromotionID=promotion.PromotionID;await new ProductPromotionDAO().Insert(product,conn,tx,ct);
         }
     }
     // Tìm kiếm khuyến mãi theo từ khóa và phân trang.

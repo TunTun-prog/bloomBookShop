@@ -16,9 +16,6 @@ public sealed class VoucherPromotion
     // Cột VoucherPromotion.PromotionID.
     public int PromotionID { get; set; }
 
-    // Cột VoucherPromotion.PromotionType.
-    public string PromotionType { get; set; } = string.Empty;
-
     // Cột VoucherPromotion.VoucherName.
     public string VoucherName { get; set; } = string.Empty;
 

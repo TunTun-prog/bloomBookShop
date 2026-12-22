@@ -21,12 +21,12 @@ window.BloomAdmin = {
         C.field = (name, label, input, cls = '') => `<label class="${cls}">${esc(label)}${input}</label>`;
         C.input = (name, label, type = 'text', attrs = '') => C.field(name, label, `<input name="${name}" type="${type}" value="${esc(C.state().filters[name] || '')}" ${attrs}/>`);
         C.select = (name, label, values, all = 'Tất cả') => C.field(name, label, `<select name="${name}" data-auto-filter>${C.opts(values, C.state().filters[name], all)}</select>`);
-        C.search = placeholder => C.input('q', 'Tìm kiếm', 'search', `placeholder="${esc(placeholder)}" data-admin-search autocomplete="off"`);
+        C.search = placeholder => C.input('q', 'Tìm kiếm', 'search', `placeholder="${esc(placeholder)}" title="Tìm nhiều từ khóa cùng lúc: ngăn cách bằng | hoặc chữ “hoặc”, ví dụ: Nam | Lan" data-admin-search autocomplete="off"`);
         C.filterBar = fields => `<form id="admin-filters" class="admin-filter-bar">${fields}<div class="filter-buttons"><button class="primary" type="submit">Tìm kiếm</button>${C.button('reset-filters', 'Xóa bộ lọc')}</div></form>`;
         C.heading = (title, sub, actions = '') => `<div class="admin-page-heading"><div><span class="admin-eyebrow">BLOOM · QUẢN TRỊ CỬA HÀNG</span><h1>${title}</h1><p>${sub}</p></div><div class="row wrap">${actions}</div></div>`;
         C.exports = (canImport = false) => `${canImport ? C.button('import', 'Nhập Excel') : ''}${C.button('excel', 'Xuất Excel')}${C.button('pdf', 'Xuất PDF')}`;
         C.toolbar = (title, canImport = false) => `<div class="toolbar admin-table-toolbar"><div><h2>${title}</h2><small class="muted">${C.state().count || 0} bản ghi phù hợp</small></div><span class="spacer"></span>${C.exports(canImport)}</div>`;
-        C.matches = (text, query) => C.fold(text).includes(C.fold(query || ''));
+        C.matches = (text, query) => window.BloomSearch ? window.BloomSearch.matches(text, query) : C.fold(text).includes(C.fold(query || ''));
         C.sum = (rows, key = 'total') => rows.reduce((n, row) => n + Number(row[key] || 0), 0);
         C.slice = rows => {
             const s = C.state(); s.count = rows.length; s.page = Math.min(s.page, Math.max(1, Math.ceil(rows.length / s.size)));
